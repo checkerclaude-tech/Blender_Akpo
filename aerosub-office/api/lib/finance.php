@@ -26,12 +26,22 @@ function fx_totals(array $items, float $discount, float $rate, string $type = 'i
     $disc = min(max(0, $discount), $sub); $net = $sub - $disc; $tax = round($net * $rate / 100, 2); return ['subtotal' => round($sub, 2), 'discount' => round($disc, 2), 'tax' => $tax, 'total' => round($net + $tax, 2)];
 }
 function fx_settings(): array { return one('SELECT * FROM fin_settings WHERE id=1') ?: ['currency' => 'USD', 'tax_label' => 'VAT', 'tax_rate' => 0]; }
+/** Invoice numbers: 1000 (document type) + year (2 digits) + month (1-2 digits) + serial (2+ digits, keeps counting up), e.g. 100026711. */
+function fx_inv_serial(): int {
+    static $ok = false;
+    if (!$ok) { $ok = true; try { require_once __DIR__ . '/migrate.php'; if (!col_exists('fin_settings', 'inv_serial')) db()->exec('ALTER TABLE fin_settings ADD COLUMN inv_serial INT UNSIGNED NULL'); } catch (Throwable $e) { error_log('inv_serial: ' . $e->getMessage()); } }
+    $r = one('SELECT inv_serial FROM fin_settings WHERE id=1');
+    if ($r && $r['inv_serial'] !== null) return (int)$r['inv_serial'];
+    $m = one("SELECT number FROM fin_docs WHERE doc_type='invoice' AND number REGEXP '^1000[0-9]{5,}$' ORDER BY CAST(number AS UNSIGNED) DESC LIMIT 1");   // continue after the last invoice already made
+    $n = $m ? (int)substr($m['number'], -2) : 0; q('UPDATE fin_settings SET inv_serial=? WHERE id=1', [$n]); return $n;
+}
+function fx_inv_format(int $serial): string { return '1000' . date('y') . date('n') . sprintf('%02d', $serial); }
 function fx_number(string $type): string {
-    if ($type === 'invoice') { // plain running number (100026706, 100026707, ...) like the invoice template; Finance can change the next number in Company details
-        try { for ($k = 0; $k < 20; $k++) { q('UPDATE fin_settings SET inv_next = LAST_INSERT_ID(inv_next) + 1 WHERE id=1'); $n = (int)one('SELECT LAST_INSERT_ID() n')['n']; if ($n > 0 && !one('SELECT 1 FROM fin_docs WHERE number=?', [(string)$n])) return (string)$n; } } catch (Throwable $e) {}
+    if ($type === 'invoice') {
+        try { fx_inv_serial(); for ($k = 0; $k < 50; $k++) { q('UPDATE fin_settings SET inv_serial = LAST_INSERT_ID(COALESCE(inv_serial,0) + 1) WHERE id=1'); $n = fx_inv_format((int)one('SELECT LAST_INSERT_ID() n')['n']); if (!one('SELECT 1 FROM fin_docs WHERE number=?', [$n])) return $n; } } catch (Throwable $e) { error_log('invoice number: ' . $e->getMessage()); }
     }
     if ($type === 'requisition') { $r = one("SELECT MAX(CAST(SUBSTRING_INDEX(number,'-',-1) AS UNSIGNED)) m FROM fin_docs WHERE number LIKE 'REQ-%'"); return sprintf('REQ-%s-%s-%03d', date('Y'), date('m'), ((int)($r['m'] ?? 0)) + 1); }   // REQ-YEAR-MONTH-SN, SN counts the requisitions made
-    $pre = ['commercial' => 'COM', 'proforma' => 'PRO', 'invoice' => 'INV', 'receipt' => 'REC', 'requisition' => 'REQ'][$type]; $y = date('Y');
+    $pre = ['commercial' => 'COM', 'proforma' => 'QT', 'invoice' => 'INV', 'receipt' => 'REC', 'requisition' => 'REQ'][$type]; $y = date('Y');
     $r = one("SELECT MAX(CAST(SUBSTRING_INDEX(number,'-',-1) AS UNSIGNED)) m FROM fin_docs WHERE number LIKE ?", ["$pre-$y-%"]); return sprintf('%s-%s-%04d', $pre, $y, ((int)($r['m'] ?? 0)) + 1);
 }
 function fx_task_visible(array $u, int $tid): bool {
@@ -115,12 +125,17 @@ if ($seg[0] === 'finance') {
     if ($sub === 'approvals' || $sub === 'signature') ap_global($u, $sub, $method, $b);   // my approval queue and my saved signature
     if ($sub === 'settings') {
         if (!$fin && !in_array($role, ['founder'], true)) fail('Not allowed', 403);
-        if ($method === 'GET') out(['settings' => fx_settings(), 'can_edit' => $fin]);
+        if ($method === 'GET') { $st = fx_settings(); $st['inv_next'] = fx_inv_format(fx_inv_serial() + 1); out(['settings' => $st, 'can_edit' => $fin]); }
         if (!$fin) fail('Not allowed', 403); $cur = fx_cur($b['currency'] ?? 'USD'); $rate = max(0, min(100, fx_num($b['tax_rate'] ?? 0)));
         q('UPDATE fin_settings SET company_name=?,address=?,email=?,phone=?,tax_id=?,bank_details=?,currency=?,tax_label=?,tax_rate=?,terms=?,footer=? WHERE id=1', [fx_s($b['company_name'] ?? '', 160), fx_s($b['address'] ?? '', 800), fx_s($b['email'] ?? '', 190), fx_s($b['phone'] ?? '', 60), fx_s($b['tax_id'] ?? '', 80), fx_s($b['bank_details'] ?? '', 1200), $cur, fx_s($b['tax_label'] ?? 'VAT', 30) ?: 'VAT', $rate, fx_s($b['terms'] ?? '', 2000), fx_s($b['footer'] ?? '', 300)]);
         $nx = (int)preg_replace('/\D/', '', (string)($b['inv_next'] ?? ''));
         q('UPDATE fin_settings SET currency_symbol=?,bank_name=?,account_name=?,account_number=?,website=?,rc_number=? WHERE id=1', [fx_sym($b['currency_symbol'] ?? ''), fx_s($b['bank_name'] ?? '', 120), fx_s($b['account_name'] ?? '', 160), fx_s($b['account_number'] ?? '', 60), fx_s($b['website'] ?? '', 120), fx_s($b['rc_number'] ?? '', 40)]);
-        if ($nx > 0) { $top = (int)(one("SELECT MAX(CAST(number AS UNSIGNED)) m FROM fin_docs WHERE doc_type='invoice' AND number REGEXP '^[0-9]{6,}$'")['m'] ?? 0); if ($nx <= $top) fail('The next invoice number must be higher than ' . $top . ', which is already used.'); q('UPDATE fin_settings SET inv_next=? WHERE id=1', [$nx]); }
+        if ($nx > 0) {   /* accepts a full number (100026712) or just the serial (12) */
+            $txt = (string)$nx; $pre = '1000' . date('y') . date('n');
+            if (str_starts_with($txt, $pre)) $txt = substr($txt, strlen($pre)); elseif (strlen($txt) >= 9 && str_starts_with($txt, '1000')) $txt = substr($txt, -2);
+            $ser = (int)$txt; if ($ser < 1) fail('Enter the next invoice number, for example ' . fx_inv_format(1));
+            if ($ser - 1 !== fx_inv_serial()) { if (one('SELECT 1 FROM fin_docs WHERE number=?', [fx_inv_format($ser)])) fail('Invoice ' . fx_inv_format($ser) . ' already exists.'); q('UPDATE fin_settings SET inv_serial=? WHERE id=1', [$ser - 1]); }
+        }
         out(['ok' => true]);
     }
     if ($sub === 'suggest' && $method === 'GET') {   // as-you-type suggestions for the document form: clients, contacts, products and services, earlier quotations
@@ -141,7 +156,7 @@ if ($seg[0] === 'finance') {
             try { foreach (all("SELECT text,unit,unit_price,category,freq,item_kind FROM fin_memory WHERE user_id=? AND kind='line' AND text LIKE ? ORDER BY (text LIKE ?) DESC, uses DESC, last_used DESC LIMIT 5", [$uid, $like, $start]) as $r) $res[] = ['source' => 'My saved line', 'name' => $r['text'], 'unit' => $r['unit'], 'price' => $r['unit_price'] !== null ? (float)$r['unit_price'] : null, 'category' => $r['category'], 'freq' => $r['freq'], 'item_kind' => $r['item_kind']]; } catch (Throwable $e) {}   // what this person typed before comes first
             foreach (all('SELECT p.name,p.description,p.unit,p.price,p.currency,p.kind,v.name AS vendor,v.email AS vendor_email FROM products p LEFT JOIN vendors v ON v.id=p.vendor_id WHERE p.name LIKE ? OR p.sku LIKE ? OR p.description LIKE ? OR p.category LIKE ? OR v.name LIKE ? ORDER BY (p.name LIKE ?) DESC, p.name LIMIT 10', [$like, $like, $like, $like, $like, $start]) as $r) $res[] = ['source' => $r['kind'] === 'service' ? 'Service' : 'Product', 'name' => $r['name'], 'description' => $r['description'], 'unit' => $r['unit'], 'price' => $r['price'] !== null ? (float)$r['price'] : null, 'currency' => $r['currency'], 'vendor' => $r['vendor'], 'vendor_email' => $r['vendor_email']];
         } else {
-            foreach (all("SELECT id,number,doc_type,client_name FROM fin_docs WHERE doc_type IN ('proforma','commercial') AND status<>'void' AND (number LIKE ? OR client_name LIKE ?) ORDER BY id DESC LIMIT 8", [$like, $like]) as $r) $res[] = ['source' => $r['doc_type'] === 'proforma' ? 'Proforma' : 'Commercial', 'name' => $r['number'], 'label' => $r['number'] . ' · ' . $r['client_name'], 'client_name' => $r['client_name']];
+            foreach (all("SELECT id,number,doc_type,client_name FROM fin_docs WHERE doc_type IN ('proforma','commercial') AND status<>'void' AND (number LIKE ? OR client_name LIKE ?) ORDER BY id DESC LIMIT 8", [$like, $like]) as $r) $res[] = ['source' => $r['doc_type'] === 'proforma' ? 'Quotation' : 'Commercial', 'name' => $r['number'], 'label' => $r['number'] . ' · ' . $r['client_name'], 'client_name' => $r['client_name']];
         }
         out(['items' => $res]);
     }
@@ -202,7 +217,7 @@ if ($seg[0] === 'finance') {
         }
         if (!$sid) fail('Not found', 404);
         $d = fx_doc($sid); if (!$d) fail('Not found', 404);
-        if (!$fin && !$ro && !($d['task_id'] && fx_task_visible($u, (int)$d['task_id'])) && !ap_is_in_chain($uid, (int)$d['id'])) fail('Not found', 404);
+        if (!$fin && !$ro && !($d['task_id'] && fx_task_visible($u, (int)$d['task_id'])) && !ap_is_in_chain($uid, (int)$d['id']) && !(function () use ($uid, $d) { require_once __DIR__ . '/finshare.php'; return fsh_has($uid, (int)$d['id']); })()) fail('Not found', 404);
         if ($method === 'GET' && $act === '') { $d['seller'] = fx_settings(); $d['files'] = array_map(fn($f) => ['id' => (int)$f['id'], 'name' => $f['name'], 'size' => (int)$f['size'], 'mime' => $f['mime'], 'created_at' => $f['created_at']], all('SELECT id,name,size,mime,created_at FROM fin_files WHERE doc_id=? ORDER BY id', [$sid])); $d['company_code'] = $d['company_id'] ? (one('SELECT code FROM companies WHERE id=?', [$d['company_id']])['code'] ?? null) : null; $d['can_edit'] = $fin; $d['can_correspond'] = !$ro && ($fin || (int)($d['created_by'] ?? 0) === $uid || ap_is_in_chain($uid, (int)$d['id'])); $d['children'] = all('SELECT id,doc_type,number,status FROM fin_docs WHERE parent_id=? ORDER BY id', [$sid]);
             $d['parent'] = $d['parent_id'] ? one('SELECT id,doc_type,number FROM fin_docs WHERE id=?', [$d['parent_id']]) : null;
             if ($d['doc_type'] === 'invoice') { $d['paid_total'] = (float)one("SELECT COALESCE(SUM(amount_paid),0) s FROM fin_docs WHERE doc_type='receipt' AND parent_id=? AND status<>'void'", [$sid])['s']; $d['balance'] = round($d['totals']['total'] - $d['paid_total'], 2); }
@@ -242,6 +257,7 @@ if ($seg[0] === 'finance') {
             if ($method === 'DELETE') { $sc = (string)($_GET['scope'] ?? ''); if ($sc === 'doc') fs_put('doc:' . $sid, [], $uid); elseif ($sc === 'type') fs_put('type:' . $d['doc_type'], [], $uid); else fail('Say which look to reset'); out(['ok' => true, 'styles' => fs_for_doc($d)]); }
             fail('Bad request', 404);
         }
+        if ($act === 'share') { require_once __DIR__ . '/finshare.php'; $d['seller'] = fx_settings(); fsh_route($u, $d, $method, $b); }
         if ($act === 'export' && $method === 'GET') {   // Excel copy of a document, to edit or keep
             require_once __DIR__ . '/finexport.php'; $d['seller'] = fx_settings(); fx_export_xlsx($d); }
         if ($act === 'files') {   // documents attached to a finance document (quotes, receipts, scans)

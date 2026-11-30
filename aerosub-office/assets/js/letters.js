@@ -10,7 +10,7 @@
   const canUse = () => !!(S.user && S.user.finance);
 
   /* ---------------- the New document menu ---------------- */
-  const TYPES = [['commercial', '▤', 'Commercial', 'Quotation with categories and subtotals'], ['proforma', '▥', 'Proforma invoice', 'Before the work or delivery'], ['invoice', '▦', 'Invoice', 'Request for payment'], ['requisition', '▧', 'Requisition', 'Internal purchase request'], ['letter', 'W', 'Letter (Word)', 'Editable Word document on a letterhead']];
+  const TYPES = [['commercial', '▤', 'Commercial', 'Quotation with categories and subtotals'], ['proforma', '▥', 'Quotation', 'Before the work or delivery'], ['invoice', '▦', 'Invoice', 'Request for payment'], ['requisition', '▧', 'Requisition', 'Internal purchase request'], ['letter', 'W', 'Letter (Word)', 'Editable Word document on a letterhead']];
   function menu(btn) {
     $$('.nd-menu').forEach(e => e.remove());
     const m = document.createElement('div'); m.className = 'nd-menu'; m.setAttribute('role', 'menu');

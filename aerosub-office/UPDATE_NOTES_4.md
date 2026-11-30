@@ -401,3 +401,11 @@ This update does not replace `index.html`, `sw.js`, `upgrade.php` or `api/lib/mi
 
 - **Install check:** open `/check.php` on the site to see, in plain words, whether the newest files and database tables are in place (marks anything missing or old in red). It shows no passwords or data.
 - **Clear an old saved copy on one device:** open `/refresh.php` in the browser that device uses (the installed app shares it). It clears the old saved copy of the app, keeps you signed in and opens the app again. `/check.php` links to it.
+
+## Quotation, new invoice numbers, and sharing finance documents (build 20261130-1)
+
+1. **Proforma invoice is now "Quotation"** everywhere (lists, filters, buttons, task text, exports) and on the printed page: the page header now reads QUOTATION. New quotations are numbered `QT-2026-0001`; the year in the code changes by itself in January 2027 and the count starts again at 0001. Older `PRO-…` documents stay as they are.
+2. **Invoices use the code `1000` + year + month + serial**, e.g. `100026711` (1000 = invoice type, 26 = 2026, 7 = July, 11 = the 11th invoice). The serial keeps counting up by one for every invoice. Finance can set the next number under Finance → Company details → "Next invoice number" (type the whole number, e.g. 100026740, or only the serial). A number already used is skipped.
+3. **Share on any finance document** (Quotation, Invoice, Commercial, Receipt, Requisition): a new **Share** button opens a dialog like My Documents. Choose **App notification**, **Email**, or **Both**. Email can go from *my email account* (a copy stays in my Sent folder) or the office sender; the Excel copy is attached; colleagues can be ticked and extra addresses typed. Colleagues who are notified can open the document (read only).
+
+Files: `api/lib/finance.php`, `api/lib/finshare.php` (new), `api/lib/finexport.php`, `assets/js/finshare.js` (new), `assets/img/proforma-page.png`, plus label changes in `app.js`, `finance.js`, `rfq.js`, `procure.js`, `letters.js`, `approvals.js/php`, `inbox.js`, `inboxauto.php`. Nothing to run: open /upgrade.php once as usual.

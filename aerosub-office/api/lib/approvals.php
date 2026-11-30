@@ -13,7 +13,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/accounts.php';
 
 const AP_ACTIVE = ['in_review', 'awaiting_sign'];
-const AP_TYPES = ['commercial' => 'Commercial', 'proforma' => 'Proforma / quotation', 'invoice' => 'Invoice', 'requisition' => 'Requisition'];
+const AP_TYPES = ['commercial' => 'Commercial', 'proforma' => 'Quotation', 'invoice' => 'Invoice', 'requisition' => 'Requisition'];
 
 function ap_role_label(array $r): string { return ['super_admin' => 'Super Admin', 'founder' => 'Founder / CEO', 'manager' => 'Manager', 'employee' => 'Employee'][$r['role']] ?? $r['role']; }
 /** People who may review or sign: administrators, the Founder, managers and heads of department (the chain of command). */

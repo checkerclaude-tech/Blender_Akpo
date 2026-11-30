@@ -7,7 +7,7 @@
   const { api, modal, toast, esc, S, views } = X;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16M6 16c2-6 4-9 5-9s0 5 2 5 2-3 5-3"/></svg>';
-  const TYPE = { commercial: 'Commercial', proforma: 'Proforma / quotation', invoice: 'Invoice', receipt: 'Receipt', requisition: 'Requisition' };
+  const TYPE = { commercial: 'Commercial', proforma: 'Quotation', invoice: 'Invoice', receipt: 'Receipt', requisition: 'Requisition' };
   const ST = { in_review: ['In review', 'warn'], awaiting_sign: ['Waiting for signature', 'warn'], signed: ['Signed', 'done'], reverted: ['Reverted', 'blocked'], canceled: ['Withdrawn', ''] };
   const when = v => { if (!v) return ''; const d = new Date(String(v).replace(' ', 'T')); return isNaN(d) ? '' : d.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
   const tag = s => '<span class="tag ' + (ST[s] ? ST[s][1] : '') + '">' + esc(ST[s] ? ST[s][0] : s) + '</span>';

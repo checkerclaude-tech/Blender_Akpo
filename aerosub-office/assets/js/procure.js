@@ -9,7 +9,7 @@
   const ICON = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4"/><path d="M3 17l9 4 9-4"/></svg>';
   const prevNav = X.nav; X.nav = (items, icons) => { if (prevNav) prevNav(items, icons); if (can()) { const at = items.findIndex(x => x[0] === 'finance'); items.splice(at < 0 ? items.length : at, 0, ['procurement', 'Procurement', ICON]); } };
   const DF = { proforma: { q: '', status: '' }, commercial: { q: '', status: '' }, invoice: { q: '', status: '' } };
-  const NOUN = { proforma: ['Quotations', 'quotation', 'Proforma invoices sent to clients as quotations.'], commercial: ['Commercials', 'commercial', 'Commercial offers and quotations with their breakdown.'], invoice: ['Invoices', 'invoice', 'Invoices to clients.'] };
+  const NOUN = { proforma: ['Quotations', 'quotation', 'Quotations sent to clients.'], commercial: ['Commercials', 'commercial', 'Commercial offers and quotations with their breakdown.'], invoice: ['Invoices', 'invoice', 'Invoices to clients.'] };
 
   X.views.procurement = async () => {
     const v = $('#view'); if (!can()) { v.innerHTML = '<div class="card empty">Procurement is for Finance and administrators.</div>'; return; }

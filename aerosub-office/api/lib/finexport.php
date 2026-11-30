@@ -9,7 +9,7 @@ function fx_xl_sym(array $d): string {
     $s = trim((string)($d['currency_symbol'] ?? '')); if ($s === '') $s = ['NGN' => '₦', 'USD' => '$', 'GBP' => '£', 'EUR' => '€'][strtoupper((string)$d['currency'])] ?? ((string)$d['currency'] . ' ');
     return str_replace(['"', '\\'], '', $s);
 }
-function fx_export_xlsx(array $d): void {
+function fx_export_xlsx(array $d, bool $return = false) {   // $return: give back [bytes, file name] instead of sending the file
     $type = (string)$d['doc_type']; $comm = $type === 'commercial'; $days = max(1, (int)($d['days'] ?? 1)); $cur = strtoupper((string)$d['currency']);
     $money = '"' . fx_xl_sym($d) . '"* #,##0.00_);[Red]"' . fx_xl_sym($d) . '"* \\-#,##0.00_)';   // accounting layout: the sign at the left edge, the number at the right $rows = []; $merges = []; $navy = '0B1F5C'; $light = 'BDEBFF';
     $base = ['font' => 'Poppins', 'sz' => 11, 'border' => 'thin', 'v' => 'center'];
@@ -59,7 +59,7 @@ function fx_export_xlsx(array $d): void {
         $ts = $base + ['b' => true, 'h' => 'center']; $span($r, 2, $r, 8, 'TOTAL (' . $cur . ')', $ts); $put($r, 9, $grandVal - $disc + $tax, ['font' => 'Poppins', 'sz' => 11, 'border' => 'thin', 'v' => 'center', 'b' => true, 'h' => 'right', 'fill' => 'C6E0B4', 'fmt' => $money], $ref . ($discRef ? '+' . $discRef : '') . ($taxRef ? '+' . $taxRef : '')); $h($r, 25.5);
         $sheet = ['name' => mb_substr($title, 0, 28) ?: 'Commercial', 'cols' => [5.1, 6.2, 15.2, 50.5, 7.5, 7.8, 18.8, 15.1, 19.9, 8.6], 'rows' => $rows, 'merges' => $merges, 'landscape' => true, 'image' => $logo];
     } else {
-        $label = ['proforma' => 'PROFORMA INVOICE', 'invoice' => 'INVOICE', 'requisition' => 'REQUISITION', 'receipt' => 'RECEIPT'][$type] ?? strtoupper($type);
+        $label = ['proforma' => 'QUOTATION', 'invoice' => 'INVOICE', 'requisition' => 'REQUISITION', 'receipt' => 'RECEIPT'][$type] ?? strtoupper($type);
         $span(1, 1, 1, 6, $label . ' ' . $d['number'], ['font' => 'Poppins', 'sz' => 14, 'b' => true, 'h' => 'left']); $h(1, 26);
         $span(2, 1, 2, 6, 'To: ' . $d['client_name'] . ($d['client_email'] ? ' · ' . $d['client_email'] : '') . ' · Date: ' . $d['issue_date'], ['font' => 'Poppins', 'sz' => 11, 'h' => 'left']);
         $hd = $base + ['b' => true, 'h' => 'center', 'fill' => $light, 'color' => $navy]; foreach ([1 => 'S/N', 2 => 'Description', 3 => 'Type', 4 => 'UoM', 5 => 'Qty', 6 => 'Unit price', 7 => 'Amount'] as $c => $t) $put(4, $c, $t, $hd);
@@ -75,5 +75,6 @@ function fx_export_xlsx(array $d): void {
     }
     try { $bin = xlsx_write($sheet); } catch (Throwable $e) { fail($e->getMessage(), 500); }
     $fn = preg_replace('/[^A-Za-z0-9._-]+/', '_', (string)$d['number'] . '-' . (string)$d['client_name']) . '.xlsx';
+    if ($return) return [$bin, $fn];
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); header('Content-Disposition: attachment; filename="' . $fn . '"'); header('Content-Length: ' . strlen($bin)); header('X-Content-Type-Options: nosniff'); echo $bin; exit;
 }

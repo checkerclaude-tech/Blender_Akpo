@@ -19,7 +19,7 @@ function ia_reply(string $closing): string { return "Dear {name},\n\n" . $closin
 function ia_default_rules(): array {
     return [
         ['key' => 'quote_request', 'label' => 'Quote / proposal request', 'keywords' => ['quote', 'quotation', 'price', 'pricing', 'proforma', 'pro-forma', 'rfq', 'request for quotation', 'tender', 'bid', 'how much', 'cost of', 'budget', 'proposal'],
-         'weight' => 2, 'business' => 1, 'stage' => 'in_discussion', 'priority' => 'high', 'tasks' => ['Send proposal', 'Prepare and send proforma invoice'], 'attach' => ['profile', 'proposal'],
+         'weight' => 2, 'business' => 1, 'stage' => 'in_discussion', 'priority' => 'high', 'tasks' => ['Send proposal', 'Prepare and send quotation'], 'attach' => ['profile', 'proposal'],
          'reply' => ia_reply("Thank you for contacting Aerosub Solutions. We have received your request and our team is preparing a proposal for you. We will come back to you shortly.\n\nIf there is anything that will help us tailor it (scope, location, timing), please reply to this email.")],
         ['key' => 'service_enquiry', 'label' => 'Service enquiry', 'keywords' => ['rov', 'inspection', 'survey', 'subsea', 'underwater', 'services', 'interested', 'capabilit', 'demo', 'presentation', 'brochure', 'profile', 'collaborat', 'partnership', 'work with', 'hire', 'deploy'],
          'business' => 1, 'stage' => 'contact_identified', 'priority' => 'medium', 'tasks' => ['Send company profile', 'Send pitch deck'], 'attach' => ['profile', 'pitch', 'deck'],
