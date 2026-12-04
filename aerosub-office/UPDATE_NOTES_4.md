@@ -409,3 +409,8 @@ This update does not replace `index.html`, `sw.js`, `upgrade.php` or `api/lib/mi
 3. **Share on any finance document** (Quotation, Invoice, Commercial, Receipt, Requisition): a new **Share** button opens a dialog like My Documents. Choose **App notification**, **Email**, or **Both**. Email can go from *my email account* (a copy stays in my Sent folder) or the office sender; the Excel copy is attached; colleagues can be ticked and extra addresses typed. Colleagues who are notified can open the document (read only).
 
 Files: `api/lib/finance.php`, `api/lib/finshare.php` (new), `api/lib/finexport.php`, `assets/js/finshare.js` (new), `assets/img/proforma-page.png`, plus label changes in `app.js`, `finance.js`, `rfq.js`, `procure.js`, `letters.js`, `approvals.js/php`, `inbox.js`, `inboxauto.php`. Nothing to run: open /upgrade.php once as usual.
+
+## Build 20261204-1
+- The Quotation page background is a new file (`assets/img/quotation-page.png`) so devices stop showing the old "PROFORMA INVOICE" header.
+- No empty filler rows under the items on quotations and invoices.
+- "Amount in words" is bold on every document.

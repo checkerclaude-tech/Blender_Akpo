@@ -15,7 +15,7 @@
 /* ---------- invoice ---------- */
 .fin-sheet.inv{width:210mm;min-height:297mm}
 .inv-bg{position:absolute;inset:0;background:url(../img/invoice-page.png) 0 0/100% 100% no-repeat;z-index:0}
-.inv-bg.pro{background-image:url(../img/proforma-page.png)}
+.inv-bg.pro{background-image:url(../img/quotation-page.png)}
 .inv-title-cover{display:none;position:absolute;right:8.5%;top:3.6%;width:36%;height:7.6%;background:#E5F5FC;color:#0A1F5C;font:800 17px/1.05 Poppins,Arial,sans-serif;text-align:center;display:flex;align-items:center;justify-content:center;letter-spacing:.02em;z-index:1}
 .inv-body{position:relative;z-index:2;padding:45mm 19mm 26mm}
 .inv-meta{text-align:right;font-size:11.5px;margin-bottom:5px}

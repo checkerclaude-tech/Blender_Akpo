@@ -7,7 +7,7 @@ $has = fn(string $f, string $needle): string => is_file("$root/$f") ? (str_conta
 $when = fn(string $f): string => is_file("$root/$f") ? date('Y-m-d H:i', (int)filemtime("$root/$f")) . ' · ' . number_format((int)filesize("$root/$f")) . ' bytes' : 'MISSING FILE';
 preg_match('/data-build="([^"]*)"/', (string)@file_get_contents("$root/index.html"), $m); $build = $m[1] ?? '(none: old index.html)';
 preg_match('/reports\.js\?v=(\d+)/', (string)@file_get_contents("$root/index.html"), $m2); preg_match("/aero-office-v(\d+)/", (string)@file_get_contents("$root/sw.js"), $m3);
-$rows[] = ['Build in index.html', $build . '  (the newest is 20261130-1)']; $rows[] = ['reports.js version in index.html', ($m2[1] ?? '?') . '  (the newest is 17 or higher)']; $rows[] = ['Service worker version', 'v' . ($m3[1] ?? '?') . '  (the newest is v58)'];
+$rows[] = ['Build in index.html', $build . '  (the newest is 20261204-1)']; $rows[] = ['reports.js version in index.html', ($m2[1] ?? '?') . '  (the newest is 17 or higher)']; $rows[] = ['Service worker version', 'v' . ($m3[1] ?? '?') . '  (the newest is v59)'];
 $rows[] = ['assets/js/reports.js', $when('assets/js/reports.js') . ' · has the edit-request button: ' . $has('assets/js/reports.js', 'Request approval to edit')];
 $rows[] = ['assets/js/reports.js: lock banner', $has('assets/js/reports.js', 'so it is locked')];
 $rows[] = ['assets/js/reports.js: edit-requests box on the Weekly page', $has('assets/js/reports.js', 'Edit requests waiting for you')];
